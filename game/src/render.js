@@ -6,8 +6,12 @@
 
 import { SPEED_DISPLAY, TOTAL_LAPS } from './config.js';
 import { makeRng } from './random.js';
+import {
+  drawCoast, drawFloodlights, drawGrass, drawInfieldLake, drawTrees,
+  drawTyreStacks,
+} from './scenery.js';
 
-const CAM_SCALE = 1.0;
+const CAM_SCALE = 1.35;
 
 function fmtTime(t) {
   if (t == null || !isFinite(t)) return '--:--.-';
@@ -32,30 +36,14 @@ export function buildTrackLayer(track, seed) {
   const layer = document.createElement('canvas');
   layer.width = w; layer.height = h;
   const g = layer.getContext('2d');
-  // Grass.
-  g.fillStyle = '#2e6b34';
-  g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 900; i++) {
-    const x = rng() * w, y = rng() * h;
-    g.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)';
-    g.fillRect(x, y, 3 + rng() * 6, 3 + rng() * 6);
-  }
-  // Infield trees, kept off the asphalt.
-  const pts = track.samples;
-  for (let i = 0; i < 70; i++) {
-    const x = ox + rng() * w, y = oy + rng() * h;
-    let near = false;
-    for (let k = 0; k < pts.length; k += 8) {
-      const dx = pts[k].x - x, dy = pts[k].y - y;
-      if (dx * dx + dy * dy < (track.width * 0.9) * (track.width * 0.9)) { near = true; break; }
-    }
-    if (near) continue;
-    const r = 14 + rng() * 16;
-    g.fillStyle = '#1d4d24';
-    g.beginPath(); g.arc(x - ox, y - oy, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2f7a35';
-    g.beginPath(); g.arc(x - ox - 4, y - oy - 4, r * 0.7, 0, Math.PI * 2); g.fill();
-  }
+  // Dusk grass with warm sunset patches, then the scenery: lake, trees,
+  // tyre stacks and floodlights, and the sea on coastal circuits.
+  drawGrass(g, w, h, rng);
+  drawInfieldLake(g, track, ox, oy, seed + 11);
+  drawTrees(g, track, ox, oy, seed + 23);
+  drawTyreStacks(g, track, ox, oy);
+  drawFloodlights(g, track, ox, oy);
+  if (track.def.coast) drawCoast(g, track, ox, oy, w, h);
   const path = () => {
     g.beginPath();
     pts.forEach((s, i) => {
@@ -65,6 +53,7 @@ export function buildTrackLayer(track, seed) {
     g.closePath();
   };
   // Kerbs: red/white dashes where the road turns hardest.
+  const pts = track.samples;
   g.lineCap = 'butt';
   for (let i = 0; i < pts.length; i++) {
     if (pts[i].curve < 0.012) continue;
@@ -142,7 +131,7 @@ function drawCar(g, car, isPlayer) {
   g.save();
   g.translate(car.x, car.y);
   g.rotate(car.angle);
-  const L = 58, W = 30;
+  const L = 72, W = 38;
   // Shadow.
   g.fillStyle = 'rgba(0,0,0,0.35)';
   g.beginPath(); g.roundRect(-L / 2 + 3, -W / 2 + 4, L, W, 8); g.fill();
@@ -158,17 +147,17 @@ function drawCar(g, car, isPlayer) {
   g.beginPath(); g.roundRect(7, -W / 2 + 4, 13, W - 8, 4); g.fill();
   // Number.
   g.fillStyle = '#fff';
-  g.font = 'bold 16px Arial';
+  g.font = 'bold 20px Arial';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(String(car.def.number), -13, 0);
   if (isPlayer) {
     g.strokeStyle = '#fff';
-    g.lineWidth = 3;
-    g.beginPath(); g.roundRect(-L / 2 - 4, -W / 2 - 4, L + 8, W + 8, 11); g.stroke();
+    g.lineWidth = 4;
+    g.beginPath(); g.roundRect(-L / 2 - 5, -W / 2 - 5, L + 10, W + 10, 11); g.stroke();
     // Direction arrow above the player car.
     g.fillStyle = '#fff';
     g.beginPath();
-    g.moveTo(L / 2 + 18, 0); g.lineTo(L / 2 + 5, -9); g.lineTo(L / 2 + 5, 9);
+    g.moveTo(L / 2 + 22, 0); g.lineTo(L / 2 + 6, -11); g.lineTo(L / 2 + 6, 11);
     g.closePath(); g.fill();
   }
   g.restore();
@@ -194,7 +183,7 @@ function drawSkidMarks(g, skidMarks) {
     g.globalAlpha = a * 0.45;
     g.fillStyle = '#141414';
     g.beginPath();
-    g.arc(m.x, m.y, 5, 0, Math.PI * 2);
+    g.arc(m.x, m.y, 6, 0, Math.PI * 2);
     g.fill();
   }
   g.globalAlpha = 1;
@@ -204,7 +193,9 @@ export function drawGame(g, world) {
   const { track, layer, camera, cars, particles } = world;
   const cw = g.canvas.width, ch = g.canvas.height;
   g.clearRect(0, 0, cw, ch);
-  g.fillStyle = '#22401f';
+  // Off-layer ground matches the layer's grass, so the seam between the
+  // pre-rendered layer and the background never reads as a dark void.
+  g.fillStyle = '#2a6331';
   g.fillRect(0, 0, cw, ch);
   g.save();
   g.translate(cw / 2, ch / 2);
@@ -215,17 +206,17 @@ export function drawGame(g, world) {
   // Speed lines behind fast cars — long and bright, so speed reads in the
   // frame without sound or motion.
   for (const car of cars) {
-    if (car.speed < 300) continue;
+    if (car.speed < 260) continue;
     const back = Math.atan2(car.vy, car.vx);
-    g.strokeStyle = 'rgba(255,255,255,0.45)';
-    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = 4;
     for (let i = 0; i < 5; i++) {
-      const off = (i - 2) * 13;
-      const bx = car.x - Math.cos(back) * (38 + i * 9) + Math.cos(back + Math.PI / 2) * off;
-      const by = car.y - Math.sin(back) * (38 + i * 9) + Math.sin(back + Math.PI / 2) * off;
+      const off = (i - 2) * 15;
+      const bx = car.x - Math.cos(back) * (46 + i * 10) + Math.cos(back + Math.PI / 2) * off;
+      const by = car.y - Math.sin(back) * (46 + i * 10) + Math.sin(back + Math.PI / 2) * off;
       g.beginPath();
       g.moveTo(bx, by);
-      g.lineTo(bx - Math.cos(back) * 44, by - Math.sin(back) * 44);
+      g.lineTo(bx - Math.cos(back) * 60, by - Math.sin(back) * 60);
       g.stroke();
     }
   }
@@ -344,15 +335,17 @@ export function drawHUD(g, world) {
     g.font = '900 40px Arial';
     g.fillText('FINAL LAP', cw / 2, 210);
   }
-  // Finish banner (staged finish screenshot and the real finish).
+  // Finish banner (staged finish screenshot and the real finish). It sits
+  // high in the frame, clear of the cars at the screen centre, so the
+  // winner's car and the chequered line stay visible under it.
   if (world.finishBanner && state === 'race') {
     g.textAlign = 'center';
     g.fillStyle = '#4ade80';
     g.font = '900 64px Arial';
-    g.fillText('FINISH!', cw / 2, 250);
+    g.fillText('FINISH!', cw / 2, 175);
     g.fillStyle = '#fff';
     g.font = '900 34px Arial';
-    g.fillText(`${ordinal(player.position)}  •  ${fmtTime(world.raceTime)}`, cw / 2, 300);
+    g.fillText(`${ordinal(player.position)}  •  ${fmtTime(world.raceTime)}`, cw / 2, 220);
   }
 }
 
@@ -392,7 +385,7 @@ export function drawOverlay(g, world) {
     g.fillText('GRAND PRIX', cw / 2, 252);
     g.font = 'bold 24px Arial';
     g.fillStyle = '#cfe3ff';
-    g.fillText('3 laps • 4 cars • beat the field on two original circuits', cw / 2, 300);
+    g.fillText('3 laps • 4 cars • beat the field on three original circuits', cw / 2, 300);
     g.font = 'bold 26px Arial';
     g.fillStyle = '#fff';
     g.fillText('Pick your car:  1 Comet   2 Azure   3 Amber   4 Violet', cw / 2, 380);

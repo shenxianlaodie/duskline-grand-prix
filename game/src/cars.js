@@ -35,7 +35,7 @@ export function placeOnGrid(cars, track) {
     car.progress = -back;
     car.lap = 1; car.lapTimes = []; car.bestLap = null;
     car.finished = false; car.finishTime = null; car.drifting = false;
-    car.aiOffset = (i - 1.5) * 26;
+    car.aiOffset = (i - 1.5) * 34;
     car.aiSkill = 1.0 + (i % 3) * 0.03;
   });
 }
@@ -214,7 +214,7 @@ export function collideCars(cars) {
       const a = cars[i], b = cars[j];
       const dx = b.x - a.x, dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
-      const min = 44;
+      const min = 56;
       if (d > 0.01 && d < min) {
         const push = (min - d) / 2;
         const nx = dx / d, ny = dy / d;

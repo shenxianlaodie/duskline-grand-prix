@@ -32,6 +32,17 @@ export const TRACKS = [
       [520, 620], [700, 920],
     ],
   },
+  {
+    id: 'coast',
+    name: 'Dusk Coast',
+    blurb: 'A long seaside straight, one big carousel, a double-apex hairpin.',
+    coast: true,
+    points: [
+      [420, 1380], [950, 1510], [1550, 1480], [2120, 1320],
+      [2400, 980], [2380, 620], [2050, 400], [1500, 330],
+      [980, 380], [640, 600], [840, 880], [580, 1060], [370, 1130],
+    ],
+  },
 ];
 
 // Four cars: the player picks one on the title screen (keys 1-4), the other

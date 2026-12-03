@@ -36,6 +36,11 @@ const audio = createAudio();
 let trackIndex = 0;
 let carIndex = 0;
 
+// Screenshot staging picks its circuit: the cover and the finish run on
+// the coastal Dusk Coast track (sea and sand in frame), the drift and the
+// start on Sunset Loop's hairpin and grid. Normal play starts on Sunset Loop.
+if (shotName === 'cover' || shotName === 'finish') trackIndex = 2;
+
 function buildWorld() {
   const track = buildTrack(TRACKS[trackIndex], 132);
   const layer = buildTrackLayer(track, seed * 7 + trackIndex);
@@ -86,8 +91,8 @@ function spawnSmoke(car) {
   if (!car.drifting) return;
   const back = car.angle + Math.PI;
   world.particles.push({
-    x: car.x + Math.cos(back) * 26 + (Math.random() - 0.5) * 14,
-    y: car.y + Math.sin(back) * 26 + (Math.random() - 0.5) * 14,
+    x: car.x + Math.cos(back) * 32 + (Math.random() - 0.5) * 14,
+    y: car.y + Math.sin(back) * 32 + (Math.random() - 0.5) * 14,
     vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20,
     life: 0.7, maxLife: 0.7, size: 10 + Math.random() * 8,
     color: '#d8d8d8', type: 'smoke',
@@ -100,10 +105,10 @@ function spawnSkidMarks(car) {
   if (!car.drifting) return;
   const back = Math.cos(car.angle + Math.PI), backY = Math.sin(car.angle + Math.PI);
   const perpX = Math.cos(car.angle + Math.PI / 2), perpY = Math.sin(car.angle + Math.PI / 2);
-  for (const side of [-11, 11]) {
+  for (const side of [-14, 14]) {
     world.skidMarks.push({
-      x: car.x + back * 24 + perpX * side,
-      y: car.y + backY * 24 + perpY * side,
+      x: car.x + back * 30 + perpX * side,
+      y: car.y + backY * 30 + perpY * side,
       life: 4, maxLife: 4,
     });
   }

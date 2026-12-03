@@ -1,7 +1,12 @@
 // Duskline Grand Prix — an original top-down 2D canvas racing game, entered in the
 // make.fun "Make the best racing game" bounty (Node 22, standard library only).
-// Four cars with different handling race three laps around two hand-drawn circuits,
-// Sunset Loop and Harbour Hairpin, against three AI rivals that stay close all race.
+// Four cars with different handling race three laps around three hand-drawn
+// circuits — Sunset Loop, Harbour Hairpin and the coastal Dusk Coast, where
+// the sea runs along the home straight — against three AI rivals that stay
+// close all race. The camera sits close so the cars read big, the trackside
+// scenery (infield lake, tyre stacks, floodlights, beach) is painted onto a
+// pre-rendered layer, and the HUD stays large: lap, time and best lap top
+// left, speed bottom left, position bottom right, minimap top right.
 // The loop is: countdown lights, accelerate out of the grid, brake early for the
 // hairpin, hold a drift with the handbrake through the corner, and chase the lap
 // counter and speed readout up to the chequered line, with a live minimap showing
