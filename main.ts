@@ -1,12 +1,17 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Duskline Grand Prix — an original top-down 2D canvas racing game, entered in the
+// make.fun "Make the best racing game" bounty (Node 22, standard library only).
+// Four cars with different handling race three laps around two hand-drawn circuits,
+// Sunset Loop and Harbour Hairpin, against three AI rivals that stay close all race.
+// The loop is: countdown lights, accelerate out of the grid, brake early for the
+// hairpin, hold a drift with the handbrake through the corner, and chase the lap
+// counter and speed readout up to the chequered line, with a live minimap showing
+// where every car sits on the track. The game itself is this directory's game/
+// folder — plain static files a desktop browser loads offline (game/index.html and
+// its ES modules, no library and no network request) — and this program is the
+// hand-in step: it copies game/ and screenshots/ from beside this file to /output
+// and writes /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library. Screenshots live in screenshots/ (the first by name is the
+// cover) and were rendered from real gameplay in this build.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
