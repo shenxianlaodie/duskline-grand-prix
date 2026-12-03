@@ -7,7 +7,7 @@
 import { SPEED_DISPLAY, TOTAL_LAPS } from './config.js';
 import { makeRng } from './random.js';
 
-const CAM_SCALE = 0.72;
+const CAM_SCALE = 1.0;
 
 function fmtTime(t) {
   if (t == null || !isFinite(t)) return '--:--.-';
@@ -99,7 +99,7 @@ export function buildTrackLayer(track, seed) {
   const nx = Math.cos(s0.angle + Math.PI / 2);
   const ny = Math.sin(s0.angle + Math.PI / 2);
   const half = track.width / 2;
-  const cols = 8, rows = 2;
+  const cols = 8, rows = 3;
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
       const t = -half + (c + 0.5) * (track.width / cols);
@@ -114,6 +114,16 @@ export function buildTrackLayer(track, seed) {
       g.restore();
     }
   }
+  // "FINISH" painted on the asphalt just past the line, so the line reads
+  // as a finish at a glance even when the chequers are partly covered.
+  g.save();
+  g.translate(s0.x - ox + Math.cos(s0.angle) * 78, s0.y - oy + Math.sin(s0.angle) * 78);
+  g.rotate(s0.angle);
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.font = '900 40px Arial';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('FINISH', 0, 0);
+  g.restore();
   // Grandstand beside the start line.
   g.save();
   g.translate(s0.x - ox + nx * (half + 70), s0.y - oy + ny * (half + 70));
@@ -132,7 +142,7 @@ function drawCar(g, car, isPlayer) {
   g.save();
   g.translate(car.x, car.y);
   g.rotate(car.angle);
-  const L = 52, W = 27;
+  const L = 58, W = 30;
   // Shadow.
   g.fillStyle = 'rgba(0,0,0,0.35)';
   g.beginPath(); g.roundRect(-L / 2 + 3, -W / 2 + 4, L, W, 8); g.fill();
@@ -140,17 +150,17 @@ function drawCar(g, car, isPlayer) {
   g.fillStyle = car.def.color;
   g.beginPath(); g.roundRect(-L / 2, -W / 2, L, W, 9); g.fill();
   g.fillStyle = car.def.dark;
-  g.beginPath(); g.roundRect(-L / 2, -W / 2, 14, W, 9); g.fill(); // rear
+  g.beginPath(); g.roundRect(-L / 2, -W / 2, 15, W, 9); g.fill(); // rear
   // Nose stripe and windshield.
   g.fillStyle = 'rgba(255,255,255,0.85)';
   g.fillRect(-2, -W / 2 + 2, 6, W - 4);
   g.fillStyle = '#18202e';
-  g.beginPath(); g.roundRect(6, -W / 2 + 4, 12, W - 8, 4); g.fill();
+  g.beginPath(); g.roundRect(7, -W / 2 + 4, 13, W - 8, 4); g.fill();
   // Number.
   g.fillStyle = '#fff';
-  g.font = 'bold 15px Arial';
+  g.font = 'bold 16px Arial';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(String(car.def.number), -12, 0);
+  g.fillText(String(car.def.number), -13, 0);
   if (isPlayer) {
     g.strokeStyle = '#fff';
     g.lineWidth = 3;
@@ -158,7 +168,7 @@ function drawCar(g, car, isPlayer) {
     // Direction arrow above the player car.
     g.fillStyle = '#fff';
     g.beginPath();
-    g.moveTo(L / 2 + 16, 0); g.lineTo(L / 2 + 4, -8); g.lineTo(L / 2 + 4, 8);
+    g.moveTo(L / 2 + 18, 0); g.lineTo(L / 2 + 5, -9); g.lineTo(L / 2 + 5, 9);
     g.closePath(); g.fill();
   }
   g.restore();
@@ -176,6 +186,20 @@ function drawParticles(g, particles) {
   g.globalAlpha = 1;
 }
 
+function drawSkidMarks(g, skidMarks) {
+  // Dark tyre marks left by drifting cars, fading as they age. They make a
+  // drift read on a still screenshot, where smoke alone is a grey puff.
+  for (const m of skidMarks) {
+    const a = Math.max(0, m.life / m.maxLife);
+    g.globalAlpha = a * 0.45;
+    g.fillStyle = '#141414';
+    g.beginPath();
+    g.arc(m.x, m.y, 5, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
 export function drawGame(g, world) {
   const { track, layer, camera, cars, particles } = world;
   const cw = g.canvas.width, ch = g.canvas.height;
@@ -187,19 +211,21 @@ export function drawGame(g, world) {
   g.scale(CAM_SCALE, CAM_SCALE);
   g.translate(-camera.x, -camera.y);
   g.drawImage(layer.layer, layer.ox, layer.oy);
-  // Speed lines behind fast cars.
+  drawSkidMarks(g, world.skidMarks || []);
+  // Speed lines behind fast cars — long and bright, so speed reads in the
+  // frame without sound or motion.
   for (const car of cars) {
-    if (car.speed < 320) continue;
+    if (car.speed < 300) continue;
     const back = Math.atan2(car.vy, car.vx);
-    g.strokeStyle = 'rgba(255,255,255,0.35)';
-    g.lineWidth = 3;
-    for (let i = 0; i < 3; i++) {
-      const off = (i - 1) * 12;
-      const bx = car.x - Math.cos(back) * (34 + i * 8) + Math.cos(back + Math.PI / 2) * off;
-      const by = car.y - Math.sin(back) * (34 + i * 8) + Math.sin(back + Math.PI / 2) * off;
+    g.strokeStyle = 'rgba(255,255,255,0.45)';
+    g.lineWidth = 3.5;
+    for (let i = 0; i < 5; i++) {
+      const off = (i - 2) * 13;
+      const bx = car.x - Math.cos(back) * (38 + i * 9) + Math.cos(back + Math.PI / 2) * off;
+      const by = car.y - Math.sin(back) * (38 + i * 9) + Math.sin(back + Math.PI / 2) * off;
       g.beginPath();
       g.moveTo(bx, by);
-      g.lineTo(bx - Math.cos(back) * 26, by - Math.sin(back) * 26);
+      g.lineTo(bx - Math.cos(back) * 44, by - Math.sin(back) * 44);
       g.stroke();
     }
   }
@@ -275,11 +301,11 @@ export function drawHUD(g, world) {
   g.font = 'bold 18px Arial';
   g.fillText(`BEST ${fmtTime(player.bestLap)}`, 32, 114);
   // Top-right: minimap with the track name.
-  drawMinimap(g, world, cw - 300, 22, 268, 132);
+  drawMinimap(g, world, cw - 332, 22, 300, 148);
   g.textAlign = 'right';
   g.fillStyle = '#fff';
-  g.font = 'bold 16px Arial';
-  g.fillText(world.track.def.name.toUpperCase(), cw - 22, 172);
+  g.font = 'bold 18px Arial';
+  g.fillText(world.track.def.name.toUpperCase(), cw - 22, 188);
   // Bottom-left: speed, huge.
   panel(g, 16, ch - 118, 240, 102);
   g.textAlign = 'left';
@@ -291,7 +317,7 @@ export function drawHUD(g, world) {
   g.fillText('km/h', 32, ch - 24);
   if (player.drifting) {
     g.fillStyle = '#ffb03a';
-    g.font = '900 24px Arial';
+    g.font = '900 30px Arial';
     g.textAlign = 'right';
     g.fillText('DRIFT!', 240, ch - 44);
   }
@@ -339,16 +365,18 @@ export function drawOverlay(g, world) {
     if (n > 0) {
       for (let i = 0; i < 3; i++) {
         g.fillStyle = i < n ? '#e5484d' : '#333';
-        g.beginPath(); g.arc(cw / 2 - 90 + i * 90, 170, 30, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cw / 2 - 90 + i * 90, 150, 30, 0, Math.PI * 2); g.fill();
         g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
       }
+      // The big number sits high, clear of the grid cars below it: in v1
+      // it covered the player car on the start screenshot.
       g.fillStyle = '#fff';
       g.font = '900 150px Arial';
-      g.fillText(String(n), cw / 2, 380);
+      g.fillText(String(n), cw / 2, 330);
     } else {
       g.fillStyle = '#4ade80';
       g.font = '900 150px Arial';
-      g.fillText('GO!', cw / 2, 380);
+      g.fillText('GO!', cw / 2, 330);
     }
     return;
   }

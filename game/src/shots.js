@@ -36,12 +36,30 @@ function smokeBurst(world, car, count) {
   for (let i = 0; i < count; i++) {
     const back = car.angle + Math.PI;
     world.particles.push({
-      x: car.x + Math.cos(back) * 30 + (Math.random() - 0.5) * 24,
-      y: car.y + Math.sin(back) * 30 + (Math.random() - 0.5) * 24,
+      x: car.x + Math.cos(back) * 30 + (Math.random() - 0.5) * 30,
+      y: car.y + Math.sin(back) * 30 + (Math.random() - 0.5) * 30,
       vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30,
-      life: 0.9, maxLife: 0.9, size: 14 + Math.random() * 10,
+      life: 1.2, maxLife: 1.2, size: 18 + Math.random() * 12,
       color: '#d8d8d8', type: 'smoke',
     });
+  }
+}
+
+// A curved trail of dark tyre marks behind a drifting car, laid along the
+// track samples it just drove through, so the drift reads on a still frame.
+function seedSkidTrail(world, car, fromIndex, steps) {
+  const track = world.track;
+  const N = track.samples.length;
+  for (let k = 0; k < steps; k++) {
+    const s = track.samples[(fromIndex - k + N * 2) % N];
+    const nx = Math.cos(s.angle + Math.PI / 2);
+    const ny = Math.sin(s.angle + Math.PI / 2);
+    for (const side of [-11, 11]) {
+      world.skidMarks.push({
+        x: s.x + nx * side, y: s.y + ny * side,
+        life: 4 - k * 0.04, maxLife: 4,
+      });
+    }
   }
 }
 
@@ -58,20 +76,25 @@ export function applyShot(world, name) {
   world.particles.length = 0;
   if (name === 'cover') {
     // The cover: EVERYTHING in one frame. Lap 2 of 3 on the main straight,
-    // just past the chequered start/finish line, player 2nd and closing on
-    // the leader, 196 km/h on the speedo, the full circuit on the minimap.
+    // just past the chequered start/finish line (and the FINISH paint on
+    // the asphalt), player 2nd and closing on the leader, 210 km/h on the
+    // speedo, the full circuit on the minimap. The field is kept tight so
+    // all four cars read at a glance.
     world.state = 'race';
     world.raceTime = 14.6;
     player.bestLap = 13.8;
-    placeAtProgress(world, player, 1 * L + 260, 470, -18);
-    placeAtProgress(world, cars[1], 1 * L + 330, 465, 22);
-    placeAtProgress(world, cars[2], 1 * L + 120, 450, -30);
-    placeAtProgress(world, cars[3], 1 * L + 40, 440, 26);
+    placeAtProgress(world, player, 1 * L + 200, 500, -18);
+    placeAtProgress(world, cars[1], 1 * L + 290, 495, 22);
+    placeAtProgress(world, cars[2], 1 * L + 110, 480, -30);
+    // The last car is still on the approach to the line, clear of the
+    // FINISH paint on the asphalt so the word stays readable.
+    placeAtProgress(world, cars[3], 1 * L - 60, 470, 26);
     player.lapTimes = [14.1];
     rankCars(cars);
   } else if (name === 'drift') {
-    // A drift through the hairpin: player sideways with tyre smoke, a rival
-    // on the inside line, speed still high, lap 2 of 3.
+    // A drift through the hairpin: player sideways with tyre smoke and a
+    // skid-mark trail behind it, a rival on the inside line, speed still
+    // high, lap 2 of 3.
     world.state = 'race';
     world.raceTime = 24.0;
     player.bestLap = 13.8;
@@ -83,9 +106,10 @@ export function applyShot(world, name) {
     const stepLen = L / track.samples.length;
     const hairpinProgress = 1 * L + hairpin * stepLen;
     placeAtProgress(world, player, hairpinProgress, 380, -10);
-    player.angle += 0.5; // sideways: the drift reads without sound
+    player.angle += 0.65; // sideways: the drift reads without sound
     player.drifting = true;
-    smokeBurst(world, player, 14);
+    smokeBurst(world, player, 28);
+    seedSkidTrail(world, player, player.sampleIndex, 60);
     placeAtProgress(world, cars[1], hairpinProgress - 60, 370, 34);
     placeAtProgress(world, cars[2], hairpinProgress - 240, 390, -28);
     placeAtProgress(world, cars[3], hairpinProgress - 420, 360, 20);
@@ -93,7 +117,9 @@ export function applyShot(world, name) {
     rankCars(cars);
   } else if (name === 'start') {
     // The start that feels like a start: countdown on 1, four cars on the
-    // grid behind the chequered line, lights red above the track.
+    // grid behind the chequered line, lights red above the track. The
+    // camera sits low so the grid fills the lower frame and the big "1"
+    // never covers a car.
     world.state = 'countdown';
     world.countdownValue = 1;
     world.countdownT = 0.9;
@@ -104,6 +130,9 @@ export function applyShot(world, name) {
       car.lap = 1;
     });
     rankCars(cars);
+    world.camera.x = player.x;
+    world.camera.y = player.y - 170;
+    world.cameraMoved = true;
   } else if (name === 'finish') {
     // The close finish: final lap, player crossing the chequered line 1st,
     // FINISH banner up, a rival a car-length behind.
@@ -119,7 +148,9 @@ export function applyShot(world, name) {
     placeAtProgress(world, cars[1], 3 * L - 70, 495, 24);
     cars[1].lap = TOTAL_LAPS;
     placeAtProgress(world, cars[2], 2 * L + L * 0.92, 460, -26);
-    placeAtProgress(world, cars[3], 2 * L + L * 0.85, 450, 30);
+    // The last car is right behind the leader, so the finish reads as a
+    // tight pack instead of a car clipped by the frame edge.
+    placeAtProgress(world, cars[3], 2 * L + L * 0.97, 450, 30);
     for (let i = 0; i < 40; i++) {
       world.particles.push({
         x: player.x + (Math.random() - 0.5) * 500,
@@ -133,6 +164,10 @@ export function applyShot(world, name) {
     rankCars(cars);
   }
   world.frozen = true;
-  world.camera.x = player.x;
-  world.camera.y = player.y;
+  // Most presets centre the camera on the player; the start preset moves
+  // it instead, so the grid sits low and the countdown number stays clear.
+  if (!world.cameraMoved) {
+    world.camera.x = player.x;
+    world.camera.y = player.y;
+  }
 }

@@ -51,6 +51,7 @@ function buildWorld() {
     player: cars[0],
     camera: { x: cars[0].x, y: cars[0].y },
     particles: [],
+    skidMarks: [],
     state: 'title',
     raceTime: 0,
     countdownValue: 3,
@@ -91,6 +92,27 @@ function spawnSmoke(car) {
     life: 0.7, maxLife: 0.7, size: 10 + Math.random() * 8,
     color: '#d8d8d8', type: 'smoke',
   });
+}
+
+// While a car drifts its rear wheels leave a dark mark on the asphalt: two
+// points per frame, one per wheel, fading over a few seconds.
+function spawnSkidMarks(car) {
+  if (!car.drifting) return;
+  const back = Math.cos(car.angle + Math.PI), backY = Math.sin(car.angle + Math.PI);
+  const perpX = Math.cos(car.angle + Math.PI / 2), perpY = Math.sin(car.angle + Math.PI / 2);
+  for (const side of [-11, 11]) {
+    world.skidMarks.push({
+      x: car.x + back * 24 + perpX * side,
+      y: car.y + backY * 24 + perpY * side,
+      life: 4, maxLife: 4,
+    });
+  }
+  if (world.skidMarks.length > 400) world.skidMarks.splice(0, world.skidMarks.length - 400);
+}
+
+function updateSkidMarks(dt) {
+  for (const m of world.skidMarks) m.life -= dt;
+  world.skidMarks = world.skidMarks.filter((m) => m.life > 0);
 }
 
 function spawnSparks(car) {
@@ -212,8 +234,10 @@ function step(dt) {
     }
     rankCars(world.cars);
     if (player.drifting) spawnSmoke(player);
+    spawnSkidMarks(player);
     if (player.scrape > 0.3) { spawnSparks(player); scrapeSound(audio); player.scrape = 0; }
     updateParticles(dt);
+    updateSkidMarks(dt);
     updateEngine(audio, player.speed, player.def.topSpeed, player.drifting, true);
     // Results once the player finishes and the banner has shown, or when
     // every car has finished.
