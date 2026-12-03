@@ -1,0 +1,33 @@
+# Duskline Grand Prix
+
+[![make.fun competition](https://make.fun/badge/competition/best-racing-game-20261202-2000)](https://make.fun/bounty/best-racing-game-20261202-2000)
+[![make.fun rank](https://make.fun/badge/rank/best-racing-game-20261202-2000)](https://make.fun/bounty/best-racing-game-20261202-2000)
+[![make.fun reward](https://make.fun/badge/reward/best-racing-game-20261202-2000)](https://make.fun/bounty/best-racing-game-20261202-2000)
+
+An original top-down 2D canvas racing game for the make.fun
+"Make the best racing game" bounty ($100, 50 paid places).
+
+Race 3 laps against 3 AI rivals on two original circuits — Sunset Loop and
+Harbour Hairpin — with four cars that drive differently (top speed,
+acceleration, grip, steering). Brake early for the hairpin, drift with
+Space, and watch the minimap: the field stays close the whole race.
+
+## How to play
+
+- `↑` / `W` accelerate, `↓` / `S` brake and reverse, `←` `→` / `A` `D` steer
+- `Space` handbrake — drift through corners (tyre smoke, speed kept)
+- `P` pause, `R` restart, `Enter` start, `1`–`4` pick a car, `T` switch track
+
+Run locally: `node serve.ts`, then open http://localhost:8080 in desktop
+Chrome. No network requests, no build step — plain static files under `game/`.
+
+## Files
+
+- `game/src/config.js` — tracks, cars, race constants
+- `game/src/track.js` — the circuit: Catmull-Rom centreline, progress, grid
+- `game/src/cars.js` — player physics, AI rivals, collisions, positions
+- `game/src/render.js` — track layer, cars, particles, HUD, minimap
+- `game/src/input.js` — keyboard state
+- `game/src/audio.js` — synthesised WebAudio engine, skids and fanfares
+- `game/src/shots.js` — the four screenshot presets (`?shot=cover|drift|start|finish`)
+- `game/src/main.js` — game loop and race state machine
