@@ -1,8 +1,8 @@
 # Duskline Grand Prix
 
-[![make.fun competition](https://make.fun/badge/competition/best-racing-game-20261202-2000)](https://make.fun/bounty/best-racing-game-20261202-2000)
-[![make.fun rank](https://make.fun/badge/rank/best-racing-game-20261202-2000)](https://make.fun/bounty/best-racing-game-20261202-2000)
-[![make.fun reward](https://make.fun/badge/reward/best-racing-game-20261202-2000)](https://make.fun/bounty/best-racing-game-20261202-2000)
+[![make.fun · best-racing-game-20261202-2000](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![rank](https://make.fun/badge/best-racing-game-20261202-2000/shenxianlaodie/duskline-grand-prix/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![reward](https://make.fun/badge/best-racing-game-20261202-2000/shenxianlaodie/duskline-grand-prix/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
 
 An original top-down 2D canvas racing game for the make.fun
 "Make the best racing game" bounty ($100, 50 paid places).
